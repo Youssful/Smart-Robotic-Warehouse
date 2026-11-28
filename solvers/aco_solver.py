@@ -1,4 +1,4 @@
-# youssef abdul3zim & mohamed abdulsalam
+# youssef abdul3zim
 
 class ACOSolver:
     def __init__(self, env, max_iter=100, seed=42):
