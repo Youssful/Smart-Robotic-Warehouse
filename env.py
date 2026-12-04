@@ -4,7 +4,7 @@ FREE = 0
 WALL = 1
 RISK = 2
 STEP_COST = 1.0
-RISK_STEP_COST = 10.0
+RISK_STEP_COST = 5.0
 WALL_STEP_COST = 1000.0
 INVALID_STEP_COST = 1000.0
 
@@ -13,12 +13,12 @@ MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
 class WarehouseEnv:
     def __init__(self, name, grid, charging_station, tasks, dropoff_point):
-        self.dropoff_point = dropoff_point
         self.name = name
         self.grid = np.array(grid, dtype=int)
         self.rows, self.cols = self.grid.shape
         self.charging_station = charging_station
         self.tasks = tasks
+        self.dropoff_point = dropoff_point
 
     def is_valid(self, pos):
         r, c = pos
@@ -43,7 +43,6 @@ class WarehouseEnv:
         if cell == RISK:
             return STEP_COST + RISK_STEP_COST
         return STEP_COST
-
 
     def evaluate_path(self, path, start, goal):
         if not path or len(path) < 1:
@@ -105,62 +104,75 @@ class WarehouseEnv:
         }
 
 
-def _place_shelves(grid, shelf_rows, shelf_cols, height=2, width=6):
+def _place_shelves(grid, shelf_rows, shelf_cols, height=2, width=5):
     for r in shelf_rows:
         for c in shelf_cols:
             grid[r:r + height, c:c + width] = WALL
 
 
 def create_easy_map():
-    grid = np.zeros((14, 18), dtype=int)
-    _place_shelves(grid, shelf_rows=[3, 8], shelf_cols=[2, 10], height=2, width=6)
+    """11x13 warehouse: 1-cell aisles (2-cell center aisle), single-cell RISK blockers."""
+    grid = np.zeros((12, 14), dtype=int)
+    _place_shelves(grid, shelf_rows=[1, 5, 8], shelf_cols=[1, 6, 11], height=2, width=4)
 
-    risk_cells = [(6, 5), (6, 12), (4, 8), (11, 9)]
+    risk_cells = [
+        (10, 6),
+        (0, 6), 
+        (5, 0), 
+        (7, 7)
+    ]
     for r, c in risk_cells:
         grid[r, c] = RISK
 
-    charging_station = (12, 1)
-    tasks = [ (12, 15) ]
-    return WarehouseEnv("Easy", grid, charging_station, tasks)
+    charging_station = (11, 0)
+    dropoff_point = (0, 0)
+    tasks = [(11, 13), (0, 13)]
+    return WarehouseEnv("Easy", grid, charging_station, tasks, dropoff_point)
 
 
 def create_medium_map():
-    grid = np.zeros((20, 24), dtype=int)
-    _place_shelves(grid, shelf_rows=[3, 9, 15], shelf_cols=[2, 9, 16], height=2, width=6)
+    """17x20 warehouse: 1-cell aisles with 2-cell central cross-aisles, single-cell RISK blockers."""
+    grid = np.zeros((17, 20), dtype=int)
+    _place_shelves(grid, shelf_rows=[1, 4, 8, 11, 14], shelf_cols=[1, 7, 14], height=2, width=5)
 
     risk_cells = [
-        (6, 5), (6, 12), (6, 19),
-        (12, 4), (12, 11), (12, 18),
-        (4, 8), (10, 15), (16, 8),
-        (7, 8), (13, 15),
+        (16, 6), (0, 6), 
+        (8, 0), (8, 19), 
+        (10, 9), (3, 16),
+        (13, 3),         
+        (5, 6), (11, 6), 
     ]
     for r, c in risk_cells:
         grid[r, c] = RISK
 
-    charging_station = (18, 1)
-    tasks = [(1, 12), (18, 22)]
-    return WarehouseEnv("Medium", grid, charging_station, tasks)
+    charging_station = (16, 0)
+    dropoff_point = (0, 0)
+    tasks = [(16, 19), (10, 12), (0, 19)]
+    return WarehouseEnv("Medium", grid, charging_station, tasks, dropoff_point)
 
 
 def create_hard_map():
-    grid = np.zeros((26, 30), dtype=int)
-    _place_shelves(grid, shelf_rows=[2, 6, 10, 14, 18, 22], shelf_cols=[2, 9, 16, 23], height=2, width=5)
+    """23x26 warehouse: dense 7x4 rack layout, 1-cell aisles & 2-cell main cross, single-cell RISK blockers."""
+    grid = np.zeros((23, 26), dtype=int)
+    _place_shelves(grid, shelf_rows=[1, 4, 7, 11, 14, 17, 20], shelf_cols=[1, 7, 14, 20], height=2, width=5)
 
     risk_cells = [
-        (4, 4), (4, 11), (4, 18), (4, 25),
-        (8, 7), (8, 14), (8, 21),
-        (12, 5), (12, 12), (12, 19), (12, 26),
-        (16, 8), (16, 15), (16, 22),
-        (20, 3), (20, 10), (20, 17), (20, 24),
-        (3, 7), (7, 14), (11, 21), (15, 7), (19, 14), (23, 21),
-        (5, 14), (9, 21), (13, 8), (17, 15), (21, 22),
+        (22, 6), (22, 19),
+        (0, 6), (0, 19),  
+        (11, 0), (11, 25),
+        (3, 9), (6, 16),  
+        (13, 3), (13, 22),
+        (16, 9), (19, 16),
+        (5, 6), (15, 6),  
+        (8, 19), (18, 19),
     ]
     for r, c in risk_cells:
         grid[r, c] = RISK
 
-    charging_station = (24, 1)
-    tasks = [ (1, 14), (12, 28), (24, 28) ]
-    return WarehouseEnv("Hard", grid, charging_station, tasks)
+    charging_station = (22, 0)
+    dropoff_point = (0, 0)
+    tasks = [(22, 25), (13, 12), (6, 25), (0, 25)]
+    return WarehouseEnv("Hard", grid, charging_station, tasks, dropoff_point)
 
 
 def get_all_maps():
@@ -170,5 +182,36 @@ def get_all_maps():
 if __name__ == "__main__":
     for env in get_all_maps():
         print(f"Map: {env.name} | Shape: {env.rows}x{env.cols} | Tasks: {len(env.tasks)}")
-        print(f"  Charging Station: {env.charging_station}")
-        print(f"  Mission Legs: {env.get_mission_legs()}")
+        print(f"  Start: {env.charging_station} | Dropoff: {env.dropoff_point}")
+
+
+if __name__ == "__main__":
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+
+    maps = get_all_maps()
+    fig, axes = plt.subplots(1, len(maps), figsize=(18, 6))
+
+    cmap = ListedColormap(["white", "gray", "darkred"])
+    norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap.N)
+
+    for ax, env in zip(axes, maps):
+        ax.imshow(env.grid, cmap=cmap, norm=norm)
+
+        ax.set_xticks(np.arange(-0.5, env.cols, 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, env.rows, 1), minor=True)
+        ax.grid(which="minor", color="lightgray", linewidth=0.5)
+        ax.tick_params(which="minor", bottom=False, left=False)
+
+        ax.plot(env.charging_station[1], env.charging_station[0], "bs", markersize=12, alpha=0.6, label="Start")
+        ax.plot(env.dropoff_point[1], env.dropoff_point[0], "gs", markersize=12, alpha=0.7, label="Drop-off")
+
+        if env.tasks:
+            t_rows, t_cols = zip(*env.tasks)
+            ax.plot(t_cols, t_rows, "y*", markersize=12, markeredgecolor="black", label="Tasks")
+
+        ax.set_title(f"{env.name} ({env.rows}x{env.cols})")
+        ax.legend(loc="upper right", fontsize=8)
+
+    plt.tight_layout()
+    plt.show()
