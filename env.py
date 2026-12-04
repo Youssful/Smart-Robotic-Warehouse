@@ -12,7 +12,8 @@ MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
 
 class WarehouseEnv:
-    def __init__(self, name, grid, charging_station, tasks):
+    def __init__(self, name, grid, charging_station, tasks, dropoff_point):
+        self.dropoff_point = dropoff_point
         self.name = name
         self.grid = np.array(grid, dtype=int)
         self.rows, self.cols = self.grid.shape
@@ -43,17 +44,6 @@ class WarehouseEnv:
             return STEP_COST + RISK_STEP_COST
         return STEP_COST
 
-    def get_mission_legs(self):
-        legs = []
-        current = self.charging_station
-        for task in self.tasks:
-            pickup = task["pickup"]
-            dropoff = task["dropoff"]
-            legs.append((current, pickup))
-            legs.append((pickup, dropoff))
-            current = dropoff
-        legs.append((current, self.charging_station))
-        return legs
 
     def evaluate_path(self, path, start, goal):
         if not path or len(path) < 1:
@@ -130,9 +120,7 @@ def create_easy_map():
         grid[r, c] = RISK
 
     charging_station = (12, 1)
-    tasks = [
-        {"pickup": (12, 15), "dropoff": (2, 12)},
-    ]
+    tasks = [ (12, 15) ]
     return WarehouseEnv("Easy", grid, charging_station, tasks)
 
 
@@ -150,10 +138,7 @@ def create_medium_map():
         grid[r, c] = RISK
 
     charging_station = (18, 1)
-    tasks = [
-        {"pickup": (1, 12), "dropoff": (8, 18)},
-        {"pickup": (18, 22), "dropoff": (2, 4)},
-    ]
+    tasks = [(1, 12), (18, 22)]
     return WarehouseEnv("Medium", grid, charging_station, tasks)
 
 
@@ -174,11 +159,7 @@ def create_hard_map():
         grid[r, c] = RISK
 
     charging_station = (24, 1)
-    tasks = [
-        {"pickup": (1, 14), "dropoff": (5, 25)},
-        {"pickup": (12, 28), "dropoff": (9, 4)},
-        {"pickup": (24, 28), "dropoff": (16, 18)},
-    ]
+    tasks = [ (1, 14), (12, 28), (24, 28) ]
     return WarehouseEnv("Hard", grid, charging_station, tasks)
 
 
